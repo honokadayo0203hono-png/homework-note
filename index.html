@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#eaf4fb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="課題ノート">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<title>HOMEWORK NOTE</title>
+<style>
+:root{--ink:#263746;--muted:#758797;--blue:#7daecc;--pale:#eaf4fb;--line:#e2ebf1;--white:#fff;--pink:#f3dce3}
+*{box-sizing:border-box}body{margin:0;background:#f5f9fc;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif}
+main{max-width:760px;margin:auto;padding:28px 18px 60px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
+.kicker{font-size:11px;letter-spacing:.22em;color:var(--blue);font-weight:700}.title{font-family:Georgia,serif;font-size:30px;letter-spacing:.04em;margin:5px 0}.subtitle{font-size:12px;color:var(--muted)}
+.date{font-size:12px;color:var(--muted);text-align:right}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0}
+.stat,.panel,.task{background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 5px 18px #496b8510}
+.stat{padding:14px}.stat small{color:var(--muted);font-size:11px}.stat strong{display:block;font-size:23px;margin-top:4px}
+.panel{padding:18px;margin-bottom:18px}.panel h2{font-size:15px;margin:0 0 14px}
+form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+input,select,textarea{font:inherit;color:var(--ink);background:#fbfdff;border:1px solid var(--line);border-radius:10px;padding:11px;width:100%;min-width:0}
+input:focus,select:focus,textarea:focus{outline:2px solid #c9e2f3;border-color:var(--blue)}
+.full{grid-column:1/-1}.actions{display:flex;gap:8px;align-items:center}
+button{border:0;border-radius:10px;padding:11px 15px;background:var(--blue);color:white;font-weight:700;font-size:13px;cursor:pointer}
+button.secondary{background:var(--pale);color:#52758e}button.danger{background:#fff0f2;color:#a85c6c}
+.filters{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 12px}.filters button{padding:8px 12px;background:#edf3f7;color:#617789}.filters button.active{background:var(--blue);color:white}
+.task{padding:14px;margin-bottom:9px;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start}
+.task.done{opacity:.65}.task.done .task-title{text-decoration:line-through}
+.check{width:20px;height:20px;accent-color:var(--blue);margin-top:2px}
+.task-title{font-weight:700;font-size:14px;overflow-wrap:anywhere}.meta{font-size:11px;color:var(--muted);margin-top:6px;display:flex;gap:8px;flex-wrap:wrap}
+.tag{background:var(--pale);padding:3px 8px;border-radius:20px}.tag.high{background:#fff0f2;color:#a85c6c}.tag.mid{background:#fff6e8;color:#98723c}
+.task-buttons{display:flex;gap:5px}.task-buttons button{padding:7px 9px;font-size:11px}
+.empty{text-align:center;color:var(--muted);padding:28px 10px;font-size:13px}
+.note{font-size:11px;color:var(--muted);line-height:1.7;margin-top:15px}
+@media(max-width:520px){main{padding:22px 13px 45px}.title{font-size:25px}.date{font-size:10px}form{grid-template-columns:1fr}.full{grid-column:auto}.task{grid-template-columns:auto 1fr}.task-buttons{grid-column:2}.stats{gap:7px}.stat{padding:11px}.stat strong{font-size:20px}}
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div><div class="kicker">MY STUDY ORGANIZER</div><h1 class="title">HOMEWORK NOTE</h1><div class="subtitle">ひとつずつ、今日の課題を片づけよう。</div></div>
+    <div class="date" id="today"></div>
+  </header>
+  <section class="stats">
+    <div class="stat"><small>登録した課題</small><strong id="total">0</strong></div>
+    <div class="stat"><small>未完了</small><strong id="remaining">0</strong></div>
+    <div class="stat"><small>完了</small><strong id="completed">0</strong></div>
+  </section>
+  <section class="panel">
+    <h2 id="formHeading">＋ 課題を追加</h2>
+    <form id="taskForm">
+      <input id="taskName" class="full" placeholder="課題名（例：数学ワーク p.20〜25）" required maxlength="100">
+      <input id="subject" placeholder="教科・科目（自由入力）" maxlength="30">
+      <input id="due" type="date" aria-label="提出期限">
+      <select id="priority"><option value="通常">優先度：通常</option><option value="高">優先度：高</option><option value="低">優先度：低</option></select>
+      <input id="detail" placeholder="メモ（任意）" maxlength="150">
+      <div class="actions full"><button id="saveBtn" type="submit">追加する</button><button type="button" class="secondary" id="cancelEdit" hidden>編集をやめる</button></div>
+    </form>
+  </section>
+  <section>
+    <div class="filters" id="filters">
+      <button class="active" data-filter="all">すべて</button><button data-filter="todo">未完了</button><button data-filter="done">完了</button><button data-filter="overdue">期限超過</button>
+    </div>
+    <div id="tasks"></div>
+  </section>
+  <p class="note">※ 課題データはこの端末・ブラウザ内に保存されます。ブラウザのデータを消去すると課題も消えるため、必要な内容は別途バックアップしてください。</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const KEY='homework-note-v1';
+let tasks=[];let editing=null;let filter='all';
+try{tasks=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){tasks=[]}
+const today=new Date();today.setHours(0,0,0,0);
+$('today').textContent=`${today.getFullYear()}.${String(today.getMonth()+1).padStart(2,'0')}.${String(today.getDate()).padStart(2,'0')}`;
+function persist(){localStorage.setItem(KEY,JSON.stringify(tasks));render()}
+function dateLabel(s){if(!s)return '期限未設定';const d=new Date(s+'T00:00:00');return `${d.getMonth()+1}/${d.getDate()} 提出`}
+function overdue(t){return !t.done&&t.due&&new Date(t.due+'T00:00:00')<today}
+function render(){
+ $('total').textContent=tasks.length;$('remaining').textContent=tasks.filter(t=>!t.done).length;$('completed').textContent=tasks.filter(t=>t.done).length;
+ let shown=tasks.filter(t=>filter==='all'?true:filter==='todo'?!t.done:filter==='done'?t.done:overdue(t));
+ shown.sort((a,b)=>{if(a.done!==b.done)return a.done?1:-1;if(!a.due)return 1;if(!b.due)return -1;return a.due.localeCompare(b.due)});
+ $('tasks').innerHTML='';
+ if(!shown.length){$('tasks').innerHTML='<div class="empty">課題はありません。<br>新しい課題を追加してみよう。</div>';return}
+ shown.forEach(t=>{
+  const el=document.createElement('article');el.className='task'+(t.done?' done':'');
+  const check=document.createElement('input');check.type='checkbox';check.className='check';check.checked=t.done;check.setAttribute('aria-label','完了');check.onchange=()=>{t.done=check.checked;persist()};
+  const content=document.createElement('div');
+  const title=document.createElement('div');title.className='task-title';title.textContent=t.name;content.append(title);
+  const meta=document.createElement('div');meta.className='meta';
+  const tags=[t.subject||'教科未設定',dateLabel(t.due),`優先度：${t.priority}`];tags.forEach((v,i)=>{const span=document.createElement('span');span.className='tag'+(i===2&&t.priority==='高'?' high':i===2&&t.priority==='低'?'':'');span.textContent=v;meta.append(span)});
+  if(overdue(t)){const span=document.createElement('span');span.className='tag high';span.textContent='期限超過';meta.append(span)}
+  if(t.detail){const note=document.createElement('div');note.className='meta';note.textContent='メモ：'+t.detail;content.append(meta,note)}else content.append(meta);
+  const btns=document.createElement('div');btns.className='task-buttons';
+  const edit=document.createElement('button');edit.className='secondary';edit.textContent='編集';edit.onclick=()=>startEdit(t.id);
+  const del=document.createElement('button');del.className='danger';del.textContent='削除';del.onclick=()=>{if(confirm('この課題を削除しますか？')){tasks=tasks.filter(x=>x.id!==t.id);persist()}};
+  btns.append(edit,del);el.append(check,content,btns);$('tasks').append(el);
+ });
+}
+function resetForm(){editing=null;$('taskForm').reset();$('formHeading').textContent='＋ 課題を追加';$('saveBtn').textContent='追加する';$('cancelEdit').hidden=true}
+function startEdit(id){const t=tasks.find(x=>x.id===id);if(!t)return;editing=id;$('taskName').value=t.name;$('subject').value=t.subject;$('due').value=t.due;$('priority').value=t.priority;$('detail').value=t.detail;$('formHeading').textContent='課題を編集';$('saveBtn').textContent='変更を保存';$('cancelEdit').hidden=false;window.scrollTo({top:0,behavior:'smooth'})}
+$('taskForm').addEventListener('submit',e=>{e.preventDefault();const data={name:$('taskName').value.trim(),subject:$('subject').value.trim(),due:$('due').value,priority:$('priority').value,detail:$('detail').value.trim()};if(!data.name)return;if(editing){const t=tasks.find(x=>x.id===editing);Object.assign(t,data)}else tasks.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),...data,done:false});resetForm();persist()});
+$('cancelEdit').onclick=resetForm;
+$('filters').addEventListener('click',e=>{const b=e.target.closest('button[data-filter]');if(!b)return;filter=b.dataset.filter;document.querySelectorAll('.filters button').forEach(x=>x.classList.toggle('active',x===b));render()});
+render();
+</script>
+<script>if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(console.error)); }</script>
+</body>
+</html>
